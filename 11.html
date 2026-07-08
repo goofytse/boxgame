@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>桌遊計分器 Pro · 精簡美觀版</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js">
+    </script>
+    <style>
+        /* ===== 全域變數 ===== */
+        :root {
+            --bg-main: #f2f6f5;
+            --primary: #1e3a44;
+            --primary-light: #eaf0ef;
+            --accent: #52b69a;
+            --accent-hover: #409176;
+            --text-main: #1e2f36;
+            --text-muted: #7a939a;
+            --card-bg: #ffffff;
+            --border-color: #dde6e4;
+            --shadow-sm: 0 2px 12px rgba(30, 58, 68, 0.04);
+            --shadow-md: 0 6px 24px rgba(30, 58, 68, 0.07);
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "SF Pro TC", "PingFang TC", sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding: 20px 16px 40px;
+            max-width: 780px;
+            margin: 0 auto;
+            min-height: 100vh;
+        }
+
+        /* ===== 頂部標題 ===== */
+        .app-header {
+            text-align: center;
+            padding: 8px 0 20px;
+        }
+        .app-header h1 {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .app-header .sub {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        /* ===== 卡片 ===== */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: 20px 22px;
+            margin-bottom: 18px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+            transition: box-shadow 0.2s ease;
+        }
+        .card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1.5px solid var(--border-color);
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+        }
+
+        /* ===== 表單 ===== */
+        .form-group {
+            margin-bottom: 14px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 10px 14px;
+            font-size: 15px;
+            border: 1.5px solid var(--border-color);
+            border-radius: var(--radius-md);
+            background: #fafcfc;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            color: var(--text-main);
+            font-weight: 500;
+            outline: none;
+        }
+        input:focus,
+        select:focus {
+            border-color: var(--accent);
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(82, 182, 154, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        /* ===== 玩家頭像區 ===== */
+        .player-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 12px;
+        }
+        .player-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #fafcfc;
+            border-radius: var(--radius-md);
+            padding: 12px 6px 10px;
+            border: 1px solid var(--border-color);
+            transition: border-color 0.2s;
+        }
+        .player-item:hover {
+            border-color: var(--accent);
+        }
+        .player-item .avatar-preview {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            box-shadow: 0 0 0 1.5px var(--border-color);
+            background: #fff;
+            margin-bottom: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .player-item:hover .avatar-preview {
+            box-shadow: 0 0 0 2px var(--accent);
+            transform: scale(1.04);
+        }
+        .player-item input[type="text"] {
+            width: 100%;
+            padding: 5px 6px;
+            font-size: 13px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            background: #fff;
+        }
+        .player-item .avatar-upload {
+            font-size: 10px;
+            width: 100%;
+            margin-top: 4px;
+            color: var(--text-muted);
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+        }
+        .player-item .avatar-upload::file-selector-button {
+            background: #eaf0ef;
+            border: none;
+            border-radius: 12px;
+            padding: 2px 10px;
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        /* ===== 按鈕 ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: none;
+            padding: 12px 20px;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            letter-spacing: 0.2px;
+        }
+        .btn:active {
+            transform: scale(0.97);
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #152930;
+        }
+        .btn-success {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-success:hover {
+            background: var(--accent-hover);
+        }
+        .btn-warning {
+            background: var(--primary-light);
+            color: var(--primary);
+            border: 1px solid var(--border-color);
+        }
+        .btn-warning:hover {
+            background: #dce6e4;
+        }
+        .btn-purple {
+            background: #e8f1f5;
+            color: #2b6777;
+        }
+        .btn-purple:hover {
+            background: #dceaf0;
+        }
+        .btn-danger {
+            background: transparent;
+            color: #c0392b;
+            font-size: 13px;
+            padding: 10px;
+            border: 1px dashed #c0392b;
+        }
+        .btn-danger:hover {
+            background: #fde8e8;
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .btn-group .btn {
+            width: 100%;
+            margin: 0;
+        }
+
+        /* ===== 計分板表格 ===== */
+        #gameSection .game-meta {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        #gameSection .game-meta h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        #boardImg {
+            display: block;
+            max-width: 100%;
+            max-height: 120px;
+            margin: 0 auto 12px;
+            border-radius: var(--radius-md);
+            object-fit: contain;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            margin: 8px 0 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: #fff;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            min-width: 480px;
+        }
+        th {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 700;
+            padding: 10px 6px;
+            font-size: 13px;
+            border-bottom: 2px solid var(--border-color);
+            white-space: nowrap;
+        }
+        td {
+            padding: 8px 4px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .player-th {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .th-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .score-select {
+            padding: 6px 4px;
+            width: 74px;
+            font-size: 16px;
+            font-weight: 700;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--border-color);
+            background: #fafcfc;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .score-select:hover {
+            border-color: var(--accent);
+        }
+        .score-select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(82, 182, 154, 0.15);
+        }
+
+        .detail-input {
+            padding: 4px 2px;
+            width: 48px;
+            font-size: 12px;
+            border: 1.5px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            text-align: center;
+            background: #fafcfc;
+            transition: border-color 0.2s;
+        }
+        .detail-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(82, 182, 154, 0.10);
+            outline: none;
+        }
+
+        .table-wrap td .score-select,
+        .table-wrap td .detail-input {
+            margin: 2px 0;
+        }
+        .table-wrap td {
+            padding: 6px 8px;
+            min-width: 60px;
+        }
+
+        .insight-row td {
+            background: #f8fbfa !important;
+            padding: 6px 10px;
+        }
+        .insight-input {
+            width: 60%;
+            padding: 6px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            background: transparent;
+            outline: none;
+            margin-right: 8px;
+        }
+        .insight-input:focus {
+            border-color: var(--accent);
+        }
+        .round-date-input {
+            padding: 4px 8px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            background: transparent;
+            outline: none;
+            width: auto;
+            margin-right: 6px;
+        }
+        .round-date-input:focus {
+            border-color: var(--accent);
+        }
+
+        .total-row td {
+            background: var(--primary) !important;
+            color: #fff !important;
+            font-weight: 700;
+            padding: 10px 6px;
+        }
+
+        .last-place-1 {
+            background: #ffd9d9 !important;
+            color: #b33c3c !important;
+            font-weight: bold;
+        }
+        .last-place-2 {
+            background: #ffeded !important;
+            color: #cc6666 !important;
+            font-weight: bold;
+        }
+
+        .winner-banner {
+            background: #e8f7f4;
+            color: #1a6b56;
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            text-align: center;
+            font-size: 15px;
+            font-weight: 700;
+            margin: 12px 0 16px;
+            border: 1px solid rgba(82, 182, 154, 0.2);
+        }
+        .winner-banner span {
+            background: var(--accent);
+            color: #fff;
+            padding: 2px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            margin-left: 6px;
+            display: inline-block;
+        }
+
+        /* ===== 歷史紀錄 ===== */
+        .history-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 28px 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .history-title .count {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 2px 12px;
+            border-radius: 20px;
+            margin-left: auto;
+        }
+        .history-item {
+            background: var(--card-bg);
+            padding: 14px 16px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 10px;
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+        .history-date {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+        .history-game {
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--primary);
+        }
+        .history-game .winner-tag {
+            background: #e8f7f4;
+            color: var(--accent-hover);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 12px;
+            margin-left: 8px;
+        }
+        .history-scores {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            padding-right: 50px;
+        }
+        .btn-delete {
+            position: absolute;
+            right: 14px;
+            top: 14px;
+            background: transparent;
+            color: #c0392b;
+            border: 1px solid #f5d0d0;
+            padding: 2px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 16px;
+            cursor: pointer;
+            width: auto;
+        }
+        .btn-delete:hover {
+            background: #fde8e8;
+        }
+
+        /* ===== 圖卡模板（隱藏） ===== */
+        #shareCardTemplate {
+            position: absolute;
+            left: -9999px;
+            width: 580px;
+            background: #fff;
+            padding: 28px 24px;
+            border-radius: var(--radius-lg);
+            color: var(--text-main);
+            box-sizing: border-box;
+            border: 1px solid var(--border-color);
+        }
+        #shareCardTemplate .card-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+            border: none;
+            margin-bottom: 2px;
+            justify-content: center;
+        }
+        #shareCardTemplate .card-meta {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        #shareCardTemplate .card-game-image {
+            max-width: 100%;
+            max-height: 100px;
+            display: block;
+            margin: 0 auto 12px;
+            border-radius: var(--radius-md);
+            object-fit: contain;
+            background: #fafcfc;
+        }
+        #shareCardTemplate .card-section-title {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 18px 0 10px;
+            color: var(--primary);
+            border-left: 4px solid var(--accent);
+            padding-left: 10px;
+            text-align: left;
+        }
+        #shareCardTemplate .card-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            background: #fafcfc;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+        }
+        #shareCardTemplate .card-table th {
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 10px 8px;
+            border: none;
+            font-weight: 700;
+        }
+        #shareCardTemplate .card-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-main);
+            text-align: center;
+        }
+        #shareCardTemplate .highlight-win-row td {
+            background: #e8f7f4;
+            color: var(--accent-hover);
+            font-weight: 700;
+        }
+        #shareCardTemplate .card-avatar-th {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            vertical-align: middle;
+            margin-right: 4px;
+            object-fit: cover;
+        }
+        #shareCardTemplate .card-total-row td {
+            background: var(--primary) !important;
+            color: #fff !important;
+            font-weight: 700;
+        }
+        #shareCardTemplate .card-insight-text {
+            font-size: 12px;
+            color: #555;
+            font-style: italic;
+            text-align: left !important;
+            background: #f9fbfa;
+            padding: 6px 12px;
+        }
+        #shareCardTemplate .last-scored-round td {
+            background: #d6eaf8 !important;
+            font-weight: 600;
+        }
+        #shareCardTemplate .card-skip-row td {
+            background: #f5f7f6;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-style: italic;
+            text-align: center !important;
+            padding: 6px 8px;
+        }
+        /* 底部致勝心得區塊 */
+        #shareCardTemplate .card-winning-insight {
+            margin-top: 16px;
+            border-top: 1.5px solid var(--border-color);
+            padding-top: 12px;
+        }
+        #shareCardTemplate .card-winning-insight .insight-title {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+        #shareCardTemplate .card-winning-insight .insight-item {
+            font-size: 13px;
+            color: var(--text-main);
+            padding: 4px 0;
+            border-bottom: 1px dashed var(--border-color);
+        }
+        #shareCardTemplate .card-winning-insight .insight-item:last-child {
+            border-bottom: none;
+        }
+        #shareCardTemplate .card-winning-insight .insight-empty {
+            font-style: italic;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        /* ===== 響應式微調 ===== */
+        @media (max-width: 480px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .btn-group {
+                grid-template-columns: 1fr 1fr;
+            }
+            .card {
+                padding: 14px;
+            }
+            .player-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            }
+            .score-select {
+                width: 64px;
+                font-size: 15px;
+                padding: 5px 2px;
+            }
+            .detail-input {
+                width: 42px;
+                font-size: 11px;
+                padding: 3px 2px;
+            }
+            .table-wrap td {
+                padding: 4px 4px;
+                min-width: 48px;
+            }
+            table {
+                min-width: 360px;
+                font-size: 13px;
+            }
+            #shareCardTemplate {
+                width: 400px;
+                padding: 18px 14px;
+            }
+            #shareCardTemplate .card-table {
+                font-size: 11px;
+            }
+            #shareCardTemplate .card-table th,
+            #shareCardTemplate .card-table td {
+                padding: 6px 4px;
+            }
+            #shareCardTemplate .card-game-image {
+                max-height: 70px;
+            }
+            .insight-input {
+                width: 50%;
+            }
+            .round-date-input {
+                font-size: 11px;
+                padding: 2px 6px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .score-select {
+                width: 54px;
+                font-size: 13px;
+            }
+            .detail-input {
+                width: 36px;
+                font-size: 10px;
+                padding: 2px 1px;
+            }
+            table {
+                min-width: 300px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <h1>🎲 桌遊計分 Pro</h1>
+        <div class="sub">清晰 · 簡約 · 高效率</div>
+    </header>
+
+    <!-- 設定區 -->
+    <div class="card" id="setupSection">
+        <div class="card-title">⚙️ 遊戲設定</div>
+        <div class="form-group">
+            <label for="gameName">桌遊名稱</label>
+            <input type="text" id="gameName" placeholder="例如：卡坦島" value="我的桌遊" onchange="saveConfig()">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="totalRounds">總局數</label>
+                <input type="number" id="totalRounds" value="5" min="1" max="20" onchange="saveConfig()">
+            </div>
+            <div class="form-group">
+                <label for="playerCount">參賽人數</label>
+                <select id="playerCount" onchange="generatePlayerFields(); saveConfig();">
+                    <option value="2">2 人</option>
+                    <option value="3">3 人</option>
+                    <option value="4">4 人</option>
+                    <option value="5" selected>5 人</option>
+                    <option value="6">6 人</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="gameImage">封面圖片</label>
+            <input type="file" id="gameImage" accept="image/*" onchange="previewImage(event)">
+            <img id="previewImg" src="#" style="display:none; max-width:100%; max-height:120px; margin-top:8px; border-radius:var(--radius-md);">
+        </div>
+        <div class="form-group">
+            <label>玩家頭像與名稱</label>
+            <div id="playerNamesContainer" class="player-grid"></div>
+        </div>
+        <button class="btn btn-primary" onclick="startGame()">🚀 建立計分板</button>
+    </div>
+
+    <!-- 計分板 -->
+    <div class="card" id="gameSection" style="display:none;">
+        <img id="boardImg" src="">
+        <div class="game-meta">
+            <h2 id="displayGameName"></h2>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr id="tableHeader"></tr></thead>
+                <tbody id="tableBody"></tbody>
+                <tfoot><tr id="tableFooter" class="total-row"></tr></tfoot>
+            </table>
+        </div>
+        <div class="winner-banner" id="winnerBanner"></div>
+        <div class="btn-group">
+            <button class="btn btn-success" onclick="saveGameResult()">💾 儲存</button>
+            <button class="btn btn-warning" onclick="copyShareText()">📋 複製文字</button>
+        </div>
+        <button class="btn btn-purple" onclick="generateImageCard()">📸 生成圖卡</button>
+    </div>
+
+    <!-- 歷史紀錄 -->
+    <div class="history-title">
+        📜 歷史紀錄
+        <span class="count" id="historyCount">0</span>
+    </div>
+    <div id="historyLogContainer"></div>
+
+    <!-- 重置 -->
+    <button class="btn btn-danger" onclick="forceResetAll()" style="margin-top: 20px; width:100%;">
+        🧹 清除快取並重設
+    </button>
+
+    <!-- 圖卡模板 -->
+    <div id="shareCardTemplate">
+        <img id="cardGameImage" class="card-game-image" src="" alt="桌遊封面">
+        <div class="card-title" id="cardGameName"></div>
+        <div class="card-meta" id="cardMeta"></div>
+        <div class="card-section-title">📊 最新總分</div>
+        <table class="card-table">
+            <thead><tr><th>玩家</th><th>主要得分</th><th>細分累加</th></tr></thead>
+            <tbody id="cardLeaderboard"></tbody>
+        </table>
+        <div class="card-section-title">📋 每局分數</div>
+        <table class="card-table">
+            <thead><tr id="cardHistoryHeader"></tr></thead>
+            <tbody id="cardHistoryBody"></tbody>
+        </table>
+        <!-- 新增：致勝心得獨立區塊 -->
+        <div class="card-winning-insight" id="cardWinningInsight">
+            <div class="insight-title">🏆 致勝心得</div>
+            <div id="insightContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  修改重點：
+        //  1. 每局顯示日期（不含年份，格式 MM-DD）
+        //  2. 「本局心得」改為「致勝心得」
+        //  3. 致勝心得彙總在底部獨立顯示
+        // ============================================================
+
+        let players = [];
+        let playerAvatars = [];
+        let gameImgData = "";
+        const storageKey = "boardgame_score_data_v6";
+        const historyKey = "boardgame_history_log_v6";
+
+        // ----- 生成玩家欄位 -----
+        function generatePlayerFields(savedNames = null, savedAvatars = null) {
+            const count = parseInt(document.getElementById('playerCount').value) || 5;
+            const container = document.getElementById('playerNamesContainer');
+            if (!container) return;
+            container.innerHTML = '';
+            for (let i = 1; i <= count; i++) {
+                let nameValue = savedNames && savedNames[i - 1] ? savedNames[i - 1] : `玩家 ${i}`;
+                let avatarData = (savedAvatars && savedAvatars[i - 1]) ? savedAvatars[i - 1] : "";
+                const div = document.createElement('div');
+                div.className = 'player-item';
+                const img = document.createElement('img');
+                img.className = 'avatar-preview';
+                img.id = `avatarPreview${i}`;
+                img.src = avatarData || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Ccircle cx='28' cy='28' r='28' fill='%237F939A'/%3E%3Ctext x='28' y='35' font-size='22' text-anchor='middle' fill='white'%3E👤%3C/text%3E%3C/svg%3E";
+                const nameInput = document.createElement('input');
+                nameInput.type = 'text';
+                nameInput.id = `pName${i}`;
+                nameInput.value = nameValue;
+                nameInput.onchange = function() { saveConfig(); };
+                const fileInput = document.createElement('input');
+                fileInput.type = 'file';
+                fileInput.className = 'avatar-upload';
+                fileInput.accept = 'image/*';
+                fileInput.id = `avatarInput${i}`;
+                fileInput.onchange = function(e) {
+                    const reader = new FileReader();
+                    reader.onload = function(ev) {
+                        document.getElementById(`avatarPreview${i}`).src = ev.target.result;
+                        playerAvatars[i - 1] = ev.target.result;
+                        saveConfig();
+                    };
+                    if (e.target.files[0]) reader.readAsDataURL(e.target.files[0]);
+                };
+                div.appendChild(img);
+                div.appendChild(nameInput);
+                div.appendChild(fileInput);
+                container.appendChild(div);
+                if (avatarData) playerAvatars[i - 1] = avatarData;
+            }
+        }
+
+        // ----- 圖片上傳 -----
+        function previewImage(event) {
+            const reader = new FileReader();
+            reader.onload = function() {
+                gameImgData = reader.result;
+                const pImg = document.getElementById('previewImg');
+                pImg.src = gameImgData;
+                pImg.style.display = 'block';
+                saveConfig();
+            }
+            if (event.target.files[0]) reader.readAsDataURL(event.target.files[0]);
+        }
+
+        // ----- 儲存配置（含日期） -----
+        function saveConfig() {
+            const count = parseInt(document.getElementById('playerCount').value);
+            let names = [],
+                avatars = [];
+            for (let i = 1; i <= count; i++) {
+                let nameInput = document.getElementById(`pName${i}`);
+                names.push(nameInput ? nameInput.value : `玩家 ${i}`);
+                let preview = document.getElementById(`avatarPreview${i}`);
+                avatars.push(preview && !preview.src.includes('svg') ? preview.src : "");
+            }
+            let scores = [],
+                details = [],
+                insights = [],
+                dates = [];
+            document.querySelectorAll('.score-select').forEach(sel => scores.push(sel.value));
+            document.querySelectorAll('.detail-input').forEach(inp => details.push(inp.value));
+            document.querySelectorAll('.insight-input').forEach(inp => insights.push(inp.value));
+            document.querySelectorAll('.round-date-input').forEach(inp => dates.push(inp.value));
+            localStorage.setItem(storageKey, JSON.stringify({
+                gameName: document.getElementById('gameName').value,
+                totalRounds: document.getElementById('totalRounds').value,
+                playerCount: count,
+                playerNames: names,
+                playerAvatars: avatars,
+                gameImgData: gameImgData,
+                savedScores: scores,
+                savedDetails: details,
+                savedInsights: insights,
+                savedDates: dates,
+                isGameActive: document.getElementById('gameSection').style.display !== 'none'
+            }));
+        }
+
+        // ----- 載入配置 -----
+        function loadConfig() {
+            const rawData = localStorage.getItem(storageKey);
+            if (!rawData) { generatePlayerFields(); return; }
+            const data = JSON.parse(rawData);
+            document.getElementById('gameName').value = data.gameName || "我的桌遊";
+            document.getElementById('totalRounds').value = data.totalRounds || 5;
+            document.getElementById('playerCount').value = data.playerCount || 5;
+            gameImgData = data.gameImgData || "";
+            if (gameImgData) {
+                document.getElementById('previewImg').src = gameImgData;
+                document.getElementById('previewImg').style.display = 'block';
+            }
+            generatePlayerFields(data.playerNames, data.playerAvatars);
+            playerAvatars = data.playerAvatars || [];
+        }
+
+        // ----- 開始遊戲（建立計分板） -----
+        function startGame() {
+            const count = parseInt(document.getElementById('playerCount').value);
+            const rounds = parseInt(document.getElementById('totalRounds').value);
+            players = [];
+            for (let i = 1; i <= count; i++) {
+                players.push(document.getElementById(`pName${i}`).value || `玩家 ${i}`);
+            }
+            document.getElementById('displayGameName').innerText = "🎮 " + document.getElementById('gameName').value;
+            const boardImg = document.getElementById('boardImg');
+            if (gameImgData) { boardImg.src = gameImgData;
+                boardImg.style.display = 'block'; } else { boardImg.style.display = 'none'; }
+            const header = document.getElementById('tableHeader');
+            header.innerHTML = '<th>局數</th>';
+            players.forEach((name, idx) => {
+                let av = playerAvatars[idx] ? `<img class="th-avatar" src="${playerAvatars[idx]}">` : '👤';
+                header.innerHTML += `<th><div class="player-th">${av}<span>${name}</span></div></th>`;
+            });
+            let data = JSON.parse(localStorage.getItem(storageKey)) || {};
+            const body = document.getElementById('tableBody');
+            body.innerHTML = '';
+            let itemIndex = 0;
+            const today = new Date().toISOString().slice(0, 10);
+            for (let r = 1; r <= rounds; r++) {
+                let rowHtml = `<tr><td>第 ${r} 局</td>`;
+                players.forEach((_, pIndex) => {
+                    let sVal = data.savedScores && data.savedScores[itemIndex] ? data.savedScores[itemIndex] :
+                    "0";
+                    let dVal = data.savedDetails && data.savedDetails[itemIndex] ? data.savedDetails[itemIndex] :
+                        "";
+                    rowHtml += `<td>
+                        <select class="score-select" data-player="${pIndex}" onchange="calculateTotals()">
+                            <option value="0" ${sVal==='0'?'selected':''}>0</option>
+                            <option value="2" ${sVal==='2'?'selected':''}>+2</option>
+                            <option value="1" ${sVal==='1'?'selected':''}>+1</option>
+                            <option value="-1" ${sVal==='-1'?'selected':''}>-1</option>
+                            <option value="-2" ${sVal==='-2'?'selected':''}>-2</option>
+                        </select>
+                        <input type="text" class="detail-input" placeholder="細分" value="${dVal}" onchange="saveConfig()">
+                    </td>`;
+                    itemIndex++;
+                });
+                rowHtml += `</tr><tr class="insight-row"><td colspan="${count+1}">
+                    <input type="date" class="round-date-input" value="${data.savedDates && data.savedDates[r-1] ? data.savedDates[r-1] : today}" onchange="saveConfig()">
+                    <input type="text" class="insight-input" placeholder="💡 致勝心得..." value="${data.savedInsights && data.savedInsights[r-1]?data.savedInsights[r-1]:''}" onchange="saveConfig()">
+                </td></tr>`;
+                body.innerHTML += rowHtml;
+            }
+            document.getElementById('gameSection').style.display = 'block';
+            calculateTotals();
+        }
+
+        // ----- 計算總分 -----
+        let currentTotals = [];
+        let currentDetailSums = [];
+
+        function calculateTotals() {
+            currentTotals = new Array(players.length).fill(0);
+            currentDetailSums = new Array(players.length).fill(0);
+            const count = players.length;
+            const selects = document.querySelectorAll('.score-select');
+            const details = document.querySelectorAll('.detail-input');
+
+            selects.forEach((sel, index) => {
+                let pIdx = parseInt(sel.getAttribute('data-player'));
+                currentTotals[pIdx] += parseInt(sel.value);
+                let dVal = parseFloat(details[index].value) || 0;
+                currentDetailSums[pIdx] += dVal;
+            });
+
+            let sortedPlayers = players.map((name, idx) => ({
+                name,
+                idx,
+                totalScore: currentTotals[idx],
+                detailSum: currentDetailSums[idx]
+            })).sort((a, b) => b.totalScore - a.totalScore || b.detailSum - a.detailSum);
+
+            const footer = document.getElementById('tableFooter');
+            footer.innerHTML = '<td>總分</td>';
+            players.forEach((_, pIdx) => {
+                let sortedIdx = sortedPlayers.findIndex(sp => sp.idx === pIdx);
+                let len = sortedPlayers.length;
+                let cellClass = "";
+                if (len >= 2) {
+                    if (sortedIdx === len - 1) cellClass = "class='last-place-1'";
+                    else if (sortedIdx === len - 2) cellClass = "class='last-place-2'";
+                }
+                footer.innerHTML +=
+                    `<td ${cellClass}>${currentTotals[pIdx]}分 <span style='font-size:11px;opacity:0.8;'>(${currentDetailSums[pIdx]})</span></td>`;
+            });
+
+            let max = Math.max(...currentTotals);
+            let winners = players.filter((_, i) => currentTotals[i] === max);
+            document.getElementById('winnerBanner').innerHTML =
+                `👑 目前領先：${winners.join(', ')} <span>${max} 分</span>`;
+            saveConfig();
+        }
+
+        // ----- 儲存戰果 -----
+        function saveGameResult() {
+            const name = document.getElementById('gameName').value;
+            let scores = players.map((n, i) => `${n}: ${currentTotals[i]}分(${currentDetailSums[i]})`).join(' | ');
+            let historyLog = JSON.parse(localStorage.getItem(historyKey)) || [];
+            historyLog.unshift({ date: new Date().toLocaleString(), gameName: name, winner: players[currentTotals
+                    .indexOf(Math.max(...currentTotals))], scores });
+            localStorage.setItem(historyKey, JSON.stringify(historyLog));
+            renderHistoryLog();
+            alert("✅ 戰報已儲存");
+        }
+
+        // ----- 歷史紀錄 -----
+        function renderHistoryLog() {
+            const container = document.getElementById('historyLogContainer');
+            let log = JSON.parse(localStorage.getItem(historyKey)) || [];
+            document.getElementById('historyCount').textContent = log.length;
+            container.innerHTML = log.length ? '' : '<div class="history-item">暫無紀錄</div>';
+            log.forEach((r, i) => {
+                container.innerHTML += `<div class="history-item">
+                    <div class="history-date">${r.date}</div>
+                    <div class="history-game">${r.gameName} <span class="winner-tag">🏆 ${r.winner}</span></div>
+                    <div class="history-scores">${r.scores}</div>
+                    <button class="btn-delete" onclick="deleteHistoryItem(${i})">刪除</button>
+                </div>`;
+            });
+        }
+
+        function deleteHistoryItem(i) {
+            let log = JSON.parse(localStorage.getItem(historyKey)) || [];
+            log.splice(i, 1);
+            localStorage.setItem(historyKey, JSON.stringify(log));
+            renderHistoryLog();
+        }
+
+        function forceResetAll() {
+            if (confirm("確定清除所有快取資料嗎？")) { localStorage.clear();
+                location.reload(); }
+        }
+
+        // ----- 複製文字戰報 -----
+        function copyShareText() {
+            let text = `🎲 ${document.getElementById('gameName').value} 戰報\n`;
+            players.forEach((n, i) => text += `${n}: ${currentTotals[i]}分(${currentDetailSums[i]}) `);
+            navigator.clipboard.writeText(text).then(() => alert("✅ 已複製文字"));
+        }
+
+        // ============================================================
+        //  【修改】生成圖卡戰報：
+        //  1. 每局標題顯示日期（不含年份，格式 MM-DD）
+        //  2. 移除每局下方的心得行
+        //  3. 在底部獨立顯示所有致勝心得
+        // ============================================================
+        function generateImageCard() {
+            // 1. 設定桌遊名稱
+            document.getElementById('cardGameName').innerText = document.getElementById('gameName').value;
+
+            // 2. 設定日期、總局數、最新局數、參與人數
+            const today = new Date();
+            const dateStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+            const totalRounds = parseInt(document.getElementById('totalRounds').value);
+            const playerCount = players.length;
+
+            // 計算「最新局數」：有分數的最後一局
+            const selects = document.querySelectorAll('.score-select');
+            const rounds = totalRounds;
+            let lastScoredRound = 0;
+            for (let r = 1; r <= rounds; r++) {
+                let hasNonZero = false;
+                for (let pIdx = 0; pIdx < players.length; pIdx++) {
+                    let globalIndex = (r - 1) * players.length + pIdx;
+                    let mainScore = selects[globalIndex] ? selects[globalIndex].value : "0";
+                    if (parseInt(mainScore) !== 0) {
+                        hasNonZero = true;
+                        break;
+                    }
+                }
+                if (hasNonZero) lastScoredRound = r;
+            }
+            const latestRound = lastScoredRound > 0 ? `第 ${lastScoredRound} 局` : '（尚無分數）';
+
+            document.getElementById('cardMeta').innerHTML =
+                `📅 ${dateStr} ｜ 總局數：${totalRounds} ｜ 最新局數：${latestRound} ｜ 參與人數：${playerCount}`;
+
+            // 3. 加入桌遊圖片
+            const cardImg = document.getElementById('cardGameImage');
+            if (gameImgData && gameImgData.length > 0) {
+                cardImg.src = gameImgData;
+                cardImg.style.display = 'block';
+            } else {
+                cardImg.style.display = 'none';
+            }
+
+            // ---- 總分排行 ----
+            const lb = document.getElementById('cardLeaderboard');
+            lb.innerHTML = '';
+            let sortedPlayersInfo = players.map((name, idx) => ({
+                name,
+                idx,
+                totalScore: currentTotals[idx],
+                detailSum: currentDetailSums[idx],
+                avatar: playerAvatars[idx]
+            })).sort((a, b) => b.totalScore - a.totalScore || b.detailSum - a.detailSum);
+
+            sortedPlayersInfo.forEach((pInfo) => {
+                let isW = pInfo.totalScore === Math.max(...currentTotals);
+                let avHtml = pInfo.avatar ? `<img class="card-avatar-th" src="${pInfo.avatar}">` : '👤 ';
+                lb.innerHTML += `<tr ${isW?"class='highlight-win-row'":''}>
+                    <td style="text-align:left;">${avHtml}${pInfo.name}</td>
+                    <td>${pInfo.totalScore} 分</td>
+                    <td>${pInfo.detailSum}</td>
+                </tr>`;
+            });
+
+            // ---- 每局分數（僅顯示有分數的局，細分為0或空不顯示括號） ----
+            const historyHeader = document.getElementById('cardHistoryHeader');
+            const historyBody = document.getElementById('cardHistoryBody');
+            historyHeader.innerHTML = '<th>局數</th>';
+            sortedPlayersInfo.forEach(pInfo => {
+                let avHtml = pInfo.avatar ? `<img class="card-avatar-th" src="${pInfo.avatar}">` : '👤 ';
+                historyHeader.innerHTML += `<th>${avHtml}${pInfo.name}</th>`;
+            });
+
+            historyBody.innerHTML = '';
+            const details = document.querySelectorAll('.detail-input');
+            // 讀取所有日期和心得
+            const dateInputs = document.querySelectorAll('.round-date-input');
+            const insightInputs = document.querySelectorAll('.insight-input');
+
+            let displayedRoundCount = 0;
+            let scoredRoundIndices = [];
+            for (let r = 1; r <= rounds; r++) {
+                let hasNonZero = false;
+                for (let pIdx = 0; pIdx < players.length; pIdx++) {
+                    let globalIndex = (r - 1) * players.length + pIdx;
+                    let mainScore = selects[globalIndex] ? selects[globalIndex].value : "0";
+                    if (parseInt(mainScore) !== 0) {
+                        hasNonZero = true;
+                        break;
+                    }
+                }
+                if (hasNonZero) scoredRoundIndices.push(r);
+            }
+            const lastScored = scoredRoundIndices.length > 0 ? scoredRoundIndices[scoredRoundIndices.length - 1] : -1;
+
+            // 收集所有致勝心得（按局數）
+            let insightsList = [];
+
+            for (let r = 1; r <= rounds; r++) {
+                let hasNonZero = false;
+                for (let pIdx = 0; pIdx < players.length; pIdx++) {
+                    let globalIndex = (r - 1) * players.length + pIdx;
+                    let mainScore = selects[globalIndex] ? selects[globalIndex].value : "0";
+                    if (parseInt(mainScore) !== 0) {
+                        hasNonZero = true;
+                        break;
+                    }
+                }
+                if (!hasNonZero) continue;
+
+                displayedRoundCount++;
+                let isLastScored = (r === lastScored);
+                let rowClass = isLastScored ? "class='last-scored-round'" : "";
+
+                // 取得該局日期（不含年份）
+                let dateVal = dateInputs[r - 1] ? dateInputs[r - 1].value : "";
+                let dateDisplay = "";
+                if (dateVal) {
+                    let parts = dateVal.split('-');
+                    if (parts.length === 3) {
+                        dateDisplay = ` (${parts[1]}-${parts[2]})`; // MM-DD
+                    }
+                }
+
+                let rowHtml = `<tr ${rowClass}><td>第 ${r} 局${dateDisplay}</td>`;
+
+                sortedPlayersInfo.forEach(pInfo => {
+                    let globalIndex = (r - 1) * players.length + pInfo.idx;
+                    let mainScore = selects[globalIndex] ? selects[globalIndex].value : "0";
+                    let detailVal = details[globalIndex] ? details[globalIndex].value : "";
+                    let detailDisplay = "";
+                    if (detailVal.trim() !== "" && parseFloat(detailVal) !== 0) {
+                        detailDisplay = ` <span style="font-size:11px; color:var(--text-muted);">(${detailVal})</span>`;
+                    }
+                    rowHtml += `<td>${mainScore}${detailDisplay}</td>`;
+                });
+                rowHtml += '</tr>';
+                historyBody.innerHTML += rowHtml;
+
+                // 收集該局心得（如果有）
+                let insight = insightInputs[r - 1] ? insightInputs[r - 1].value.trim() : "";
+                if (insight !== "") {
+                    insightsList.push(`第 ${r} 局${dateDisplay}：${insight}`);
+                }
+            }
+
+            if (displayedRoundCount === 0) {
+                historyBody.innerHTML =
+                    `<tr><td colspan="${players.length + 1}" style="padding:16px;color:var(--text-muted);font-style:italic;text-align:center;">— 尚無任何有分數的局數 —</td></tr>`;
+            }
+
+            // ---- 總計列 ----
+            let totalRowHtml = "<tr class='card-total-row'><td>總計</td>";
+            sortedPlayersInfo.forEach((pInfo, sortedIdx) => {
+                let cellClass = "";
+                let len = sortedPlayersInfo.length;
+                if (len >= 2) {
+                    if (sortedIdx === len - 1) cellClass = "class='last-place-1'";
+                    else if (sortedIdx === len - 2) cellClass = "class='last-place-2'";
+                }
+                totalRowHtml +=
+                    `<td ${cellClass}>${pInfo.totalScore} <span style="font-size:11px; font-weight:normal; opacity:0.9;">(${pInfo.detailSum})</span></td>`;
+            });
+            totalRowHtml += "</tr>";
+            historyBody.innerHTML += totalRowHtml;
+
+            // ---- 底部獨立顯示致勝心得 ----
+            const insightContainer = document.getElementById('insightContent');
+            insightContainer.innerHTML = '';
+            if (insightsList.length > 0) {
+                insightsList.forEach(text => {
+                    const div = document.createElement('div');
+                    div.className = 'insight-item';
+                    div.textContent = text;
+                    insightContainer.appendChild(div);
+                });
+            } else {
+                insightContainer.innerHTML = '<div class="insight-empty">（本場尚無致勝心得記錄）</div>';
+            }
+
+            // ---- 生成圖片 ----
+            const target = document.getElementById('shareCardTemplate');
+            html2canvas(target, { useCORS: true, logging: false, scale: 2 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `${document.getElementById('gameName').value}_詳細戰報.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                alert("🎉 圖卡下載成功！");
+            });
+        }
+
+        // ============================================================
+        //  初始化
+        // ============================================================
+        loadConfig();
+        renderHistoryLog();
+        if (localStorage.getItem(storageKey) && JSON.parse(localStorage.getItem(storageKey)).isGameActive) startGame();
+    </script>
+</body>
+</html>
